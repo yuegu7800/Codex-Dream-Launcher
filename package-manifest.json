@@ -1,4 +1,4 @@
-{
+﻿{
     "schema":  1,
     "version":  "0.2.0-seamless.2",
     "files":  [
@@ -49,8 +49,8 @@
                   },
                   {
                       "path":  "docs/DEPLOYMENT.md",
-                      "bytes":  3736,
-                      "sha256":  "0fd17aedaf720b4c55f29eaf7d0109ef51c7113f5ff2f3c4cb0da4e1741f8750"
+                      "bytes":  4408,
+                      "sha256":  "a6dc84b64a3c0b00d1902ab309dfd2a38c5294afe7f171b6c1c09fdc30574200"
                   },
                   {
                       "path":  "docs/EXPORT-VALIDATION.md",
@@ -119,8 +119,8 @@
                   },
                   {
                       "path":  "engine/scripts/common-windows.ps1",
-                      "bytes":  65370,
-                      "sha256":  "128b3f627b08115e96b191d2c91262ecdb1d6f8c4db69f7ac45ce1b3ff3c38aa"
+                      "bytes":  66048,
+                      "sha256":  "5e06365660582bad276e2500633185015fb849db106ed26c8bbf55b84aeef011"
                   },
                   {
                       "path":  "engine/scripts/config-utf8.ps1",
@@ -154,8 +154,8 @@
                   },
                   {
                       "path":  "Install.ps1",
-                      "bytes":  8901,
-                      "sha256":  "52437d872f64ab7857b1571d38a70e046c3ab6de2bd15583ccaac5461f3bc24e"
+                      "bytes":  8924,
+                      "sha256":  "986508c487d12c7f1e573ef8c718e5a07b3a5570e1263a5ba332c4fbf735899f"
                   },
                   {
                       "path":  "LICENSE",
@@ -196,6 +196,11 @@
                       "path":  "README.md",
                       "bytes":  6684,
                       "sha256":  "2292020ecf5f937a8605a70b4ec23ba6b226eecb6ff3c8b85a7d74be9a6f199a"
+                  },
+                  {
+                      "path":  "Repair-Wallpaper.cmd",
+                      "bytes":  307,
+                      "sha256":  "0d649850e44dc38638cdedc3215a200139af66827acdb7a162954c566cbbbf43"
                   },
                   {
                       "path":  "scripts/Build.ps1",
@@ -239,8 +244,8 @@
                   },
                   {
                       "path":  "scripts/Package-Common.ps1",
-                      "bytes":  3575,
-                      "sha256":  "6284425c96d77189c8ab41ad6bb29059c658015a093979899afe12daf8a75d00"
+                      "bytes":  3598,
+                      "sha256":  "eadc0eac1e8ed3394216cc9db66999ff55961678b7f1090fe4f08375325240ba"
                   },
                   {
                       "path":  "scripts/Set-StartupMode.ps1",
@@ -249,8 +254,8 @@
                   },
                   {
                       "path":  "scripts/Test-Package.ps1",
-                      "bytes":  3184,
-                      "sha256":  "018a4d6f4afdcac50ecf362b83ba00d191f31dccf2445d6b6c6136cf53ff9951"
+                      "bytes":  3297,
+                      "sha256":  "246044ff77440d5412b05fe32090e7511c82f007dbed799d68932d3ba86f26ba"
                   },
                   {
                       "path":  "scripts/Theme-Library.ps1",
@@ -279,8 +284,8 @@
                   },
                   {
                       "path":  "scripts/Wait-DragonSkinReady.ps1",
-                      "bytes":  11129,
-                      "sha256":  "f951e91763de7205129b3e110573cf5e86716655aa5749af1cda2ae3e1a66354"
+                      "bytes":  11946,
+                      "sha256":  "f436d37180d16a5db1b13b0c517b9e411de996071164d3583d6b39d980c11270"
                   },
                   {
                       "path":  "src/app.manifest",
@@ -311,6 +316,16 @@
                       "path":  "tests/PayloadTests.mjs",
                       "bytes":  885,
                       "sha256":  "5dba6fc0cec1808f0fefaee9ae2dcd90d2ba7db2de2e11b642dda953f1919dd9"
+                  },
+                  {
+                      "path":  "tests/RepairModeTests.ps1",
+                      "bytes":  5149,
+                      "sha256":  "b1cad3aa5849b8258a04ec6f7bbe88ae6b0804a8722b0765b5503f4cd56a3bd5"
+                  },
+                  {
+                      "path":  "tests/RuntimeHashTests.ps1",
+                      "bytes":  2043,
+                      "sha256":  "9bd3a84ee7a6a83978c8be7604e5ecf5185fda14a181b2b80a8ac524a5214ae5"
                   },
                   {
                       "path":  "tests/SecurityTests.mjs",

@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([string]$ReadyFile, [ValidateRange(0,30000)][int]$ReadyDelayMilliseconds = 0)
+param([string]$ReadyFile, [ValidateRange(0,30000)][int]$ReadyDelayMilliseconds = 0,
+  [switch]$RepairOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -16,8 +17,14 @@ $operationLock = $null
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
 function Write-HandoffLog([string]$Message) {
-  Add-Content -LiteralPath $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff') +
-    ' +' + $clock.ElapsedMilliseconds + 'ms ' + $Message)
+  # UTF-8 is explicit even in Windows PowerShell 5.1. Retain one bounded
+  # history file instead of growing the coordinator log indefinitely.
+  if ([IO.File]::Exists($log) -and ([IO.FileInfo]$log).Length -ge 1MB) {
+    [IO.File]::Copy($log, ($log + '.previous'), $true)
+    [IO.File]::WriteAllText($log, '', [Text.UTF8Encoding]::new($false))
+  }
+  [IO.File]::AppendAllText($log, ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff') +
+    ' +' + $clock.ElapsedMilliseconds + 'ms ' + $Message + "`r`n"), [Text.UTF8Encoding]::new($false))
 }
 
 function Test-QuickEndpoint([int]$Port) {
@@ -107,6 +114,10 @@ try {
       if ($identity) { $codex = $registeredInstall; break }
     }
   }
+  if ($RepairOnly -and (!$identity -or !$previousState -or !$previousState.browserId -or
+      "$($previousState.browserId)" -cne "$($identity.BrowserId)")) {
+    throw 'No verified wallpaper session is available to repair. Save work, fully quit Codex, and reopen the animation shortcut.'
+  }
   Set-DreamSkinPaused -Paused $false -StateRoot $skinRoot | Out-Null
   $arguments = @('--remote-debugging-address=127.0.0.1', "--remote-debugging-port=$port",
     "--user-data-dir=$profilePath", '--disable-backgrounding-occluded-windows',
@@ -122,20 +133,22 @@ try {
     # Start the exact validated Store executable once with skin parameters.
     $appProcessId = Start-DreamSkinCodexDirect -Codex $codex -Arguments $arguments
     Write-HandoffLog ("direct-codex-started pid=$appProcessId port=$port")
-  } else {
+  } elseif (!$RepairOnly) {
     # Closing the last window leaves this application's process and CDP endpoint
     # alive. A live endpoint alone does not reopen it. Forward a second-instance
     # activation to the same verified package/profile so its existing window is
     # restored without destroying the renderer, wallpaper or conversation.
     $activationId = Start-DreamSkinCodexDirect -Codex $codex -Arguments $arguments
     Write-HandoffLog ("existing-session-window-activation pid=$activationId")
+  } else {
+    Write-HandoffLog 'repair-attached-existing-session without-window-activation'
   }
   # Keep the complete signed-runtime checks, but overlap them with Codex's
   # startup instead of making the desktop process wait for the skin runtime.
   $pinnedNode = Join-Path $root 'engine\runtime\node\node.exe'
   $expectedNodeHash = 'f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed'
   if (!(Test-Path -LiteralPath $pinnedNode -PathType Leaf) -or
-    (Get-FileHash -LiteralPath $pinnedNode -Algorithm SHA256).Hash -ine $expectedNodeHash) {
+    (Get-DreamSkinSha256Hash -LiteralPath $pinnedNode) -ine $expectedNodeHash) {
     throw 'Installed Node runtime failed its pinned SHA-256 check. Reinstall the verified runtime.'
   }
   $node = Get-DreamSkinValidatedNodeRuntime -Path $pinnedNode
@@ -197,7 +210,7 @@ try {
   Set-Content -LiteralPath ($ReadyFile + '.failed') -Value $_.Exception.Message -Encoding UTF8
   # A failed wallpaper setup may already have launched Codex. Shell activation
   # in that case can create a second window and must not be used as fallback.
-  if ($codex -and $codex.AppUserModelId -and
+  if (!$RepairOnly -and $codex -and $codex.AppUserModelId -and
       !$appProcessId -and !$identity -and
       @(Get-DreamSkinCodexProcesses -Codex $codex).Count -eq 0) {
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('shell:AppsFolder\' + $codex.AppUserModelId)

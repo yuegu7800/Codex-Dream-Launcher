@@ -722,6 +722,22 @@ function ConvertFrom-DreamSkinUtf8Base64 {
   }
 }
 
+function Get-DreamSkinSha256Hash {
+  param([Parameter(Mandatory = $true)][string]$LiteralPath)
+  # Shell-launched PowerShell can inherit a module search path that cannot
+  # autoload Get-FileHash. Hash via .NET without executing the target file or
+  # depending on module discovery; unreadable/missing files still fail closed.
+  $stream = $null
+  $sha256 = [Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [IO.File]::OpenRead([IO.Path]::GetFullPath($LiteralPath))
+    return [BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+  } finally {
+    if ($stream) { $stream.Dispose() }
+    $sha256.Dispose()
+  }
+}
+
 function Import-DreamSkinPowerShellSecurityModule {
   $command = Get-Command Get-AuthenticodeSignature -CommandType Cmdlet -ErrorAction SilentlyContinue
   if ($command) { return }

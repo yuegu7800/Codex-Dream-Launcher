@@ -30,7 +30,7 @@ function Assert-DragonOrdinaryPath([string]$Path) {
 
 function Get-DragonPackageFiles([string]$Root) {
     $top = @('src','scripts','config','media','themes','licenses','tests','docs','tools','.github','wallpaper-library')
-    $leaves = @('Install.ps1','Install.cmd','Uninstall.cmd','Normal-Startup.cmd','Wallpaper-Startup.cmd','Theme-Manager.cmd','Wallpaper-Library.cmd','README.md','AGENTS.md',
+    $leaves = @('Install.ps1','Install.cmd','Uninstall.cmd','Normal-Startup.cmd','Wallpaper-Startup.cmd','Repair-Wallpaper.cmd','Theme-Manager.cmd','Wallpaper-Library.cmd','README.md','AGENTS.md',
         'DEPLOY_WITH_GPT.md','LICENSE','THIRD_PARTY_NOTICES.md','VERSION','.gitignore','.gitattributes')
     foreach ($name in $leaves) {
         $path = Join-Path $Root $name

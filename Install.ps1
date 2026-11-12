@@ -44,7 +44,7 @@ foreach ($dir in @('scripts','engine','themes','media','licenses')) {
 }
 foreach ($file in $manifest.files) {
     if ($file.path -match '^(scripts|engine|themes|media|licenses|wallpaper-library)/' -or
-        $file.path -in @('LICENSE','THIRD_PARTY_NOTICES.md','VERSION','Uninstall.cmd','Normal-Startup.cmd','Wallpaper-Startup.cmd','Theme-Manager.cmd','Wallpaper-Library.cmd')) {
+        $file.path -in @('LICENSE','THIRD_PARTY_NOTICES.md','VERSION','Uninstall.cmd','Normal-Startup.cmd','Wallpaper-Startup.cmd','Repair-Wallpaper.cmd','Theme-Manager.cmd','Wallpaper-Library.cmd')) {
         $destination = Join-Path $stage $file.path
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoRoot $file.path) -Destination $destination -Force
