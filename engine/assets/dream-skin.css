@@ -1542,6 +1542,13 @@ html[data-dream-skin="active"] [data-local-conversation-final-assistant="true"][
   pointer-events: none;
 }
 
+/* Keep the Windows video in the same composited image as translucent text.
+   A non-identity filter avoids a separate DirectComposition video plane
+   without moving the wallpaper or appreciably changing its colors. */
+html[data-dream-skin="active"][data-codex-os="win32"] video#codex-dream-skin-media {
+  filter: contrast(1.0001);
+}
+
 html[data-dream-skin="active"]:has(#codex-dream-skin-media) body {
   background-image: none !important;
   background-color: transparent !important;
@@ -1836,7 +1843,10 @@ html[data-dream-skin="active"][data-codex-os="win32"][data-codex-window-chrome="
 
 /* Do not blur the wallpaper a second time through the Windows menu bar. */
 html[data-dream-skin="active"][data-codex-os="win32"][data-codex-window-chrome="application-menu"]
-  :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class^="ApplicationMenuTopBar-"], [class*=" ApplicationMenuTopBar-"]) {
+  :is(
+    [class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class^="ApplicationMenuTopBar-"], [class*=" ApplicationMenuTopBar-"],
+    [data-app-shell-frame][data-app-shell-application-menu-bar="true"] > div[class~="bg-(--header-tint)"][class~="[-webkit-app-region:drag]"]
+  ) {
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
@@ -1861,12 +1871,44 @@ html[data-dream-skin="active"][data-codex-os="win32"][data-codex-window-chrome="
    keep author alpha, text, nested surfaces and Home layout unchanged. */
 @layer utilities {
   /* Continue the main scrim through the Windows menu strip, without an
-     extra accent-colored horizontal seam. Keep its native height/controls. */
+     extra accent-colored horizontal seam. 26.1120 uses a direct frame child
+     with native tint and drag utilities instead of the old menu module. */
   html[data-dream-skin="active"][data-codex-os="win32"][data-codex-window-chrome="application-menu"]
-    :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class^="ApplicationMenuTopBar-"], [class*=" ApplicationMenuTopBar-"]) {
+    :is(
+      [class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class^="ApplicationMenuTopBar-"], [class*=" ApplicationMenuTopBar-"],
+      [data-app-shell-frame][data-app-shell-application-menu-bar="true"] > div[class~="bg-(--header-tint)"][class~="[-webkit-app-region:drag]"]
+    ) {
     background: var(--ds-titlebar-mid, rgb(var(--ds-bg-rgb) / var(--ds-upload-bg-alpha, .7))) !important;
     border-bottom-color: transparent !important;
     box-shadow: none !important;
+  }
+
+  /* Both thread and new-chat pages paint their own wallpaper tint. Identify
+     Home by its composer, since settings also uses the default layout. */
+  html[data-dream-skin="active"][data-codex-os="win32"][data-codex-window-chrome="application-menu"][data-dream-art-wide="true"]:not([data-dream-task-mode="off"])
+    [data-app-shell-frame][data-app-shell-trailing-sidebar-visible="false"]
+    [data-app-shell-workspace] > [data-app-shell-surface-backing="true"].pointer-events-none:has(
+      ~ :is([data-app-shell-active-page="true"], [data-app-shell-shared-local-frame])
+      main[data-app-shell-main-surface="default"]
+      [data-app-shell-main-content-layout="thread-edge-scroll"][data-app-shell-right-panel-full-width="false"]:not([data-app-shell-active-page="false"], [data-app-shell-active-page="false"] *),
+      ~ :is([data-app-shell-active-page="true"], [data-app-shell-shared-local-frame])
+      main[data-app-shell-main-surface="default"]
+      [data-app-shell-main-content-layout="default"][data-app-shell-right-panel-full-width="false"]
+      [data-codex-composer-root][data-composer-placement="home"]:not([data-app-shell-active-page="false"] *)
+    ) {
+    background: transparent !important;
+  }
+
+  /* 26.1120 adds a separate thread top fade and paints the bottom fade on
+     the footer's pseudo-elements. Leave the thread and composer boxes intact. */
+  html[data-dream-skin="active"][data-codex-os="win32"][data-dream-art-wide="true"]:not([data-dream-task-mode="off"])
+    [data-app-shell-main-content-layout="thread-edge-scroll"]
+    .pointer-events-none.absolute.inset-x-0.top-0[class~="bg-[image:var(--app-shell-content-fade,linear-gradient(to_bottom,currentColor,transparent))]"],
+  html[data-dream-skin="active"][data-codex-os="win32"][data-dream-art-wide="true"]:not([data-dream-task-mode="off"])
+    .thread-scroll-container > .pointer-events-none.absolute.inset-x-0.bottom-0:has([data-codex-composer-root][data-composer-placement="thread"])::before,
+  html[data-dream-skin="active"][data-codex-os="win32"][data-dream-art-wide="true"]:not([data-dream-task-mode="off"])
+    .thread-scroll-container > .pointer-events-none.absolute.inset-x-0.bottom-0:has([data-codex-composer-root][data-composer-placement="thread"])::after {
+    background: transparent !important;
   }
 
   html[data-dream-skin="active"][data-codex-os="win32"]

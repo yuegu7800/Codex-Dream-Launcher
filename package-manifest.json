@@ -39,8 +39,8 @@
                   },
                   {
                       "path":  "docs/CHANGES.md",
-                      "bytes":  2669,
-                      "sha256":  "109605fdae5c37f14af995c63e1537be45852d7321a0da4861a25c42ac4c7615"
+                      "bytes":  3828,
+                      "sha256":  "99ae9a2c83a5b7e2a314f5f79c0d60edb412a601338bd172726b8e6ad121898d"
                   },
                   {
                       "path":  "docs/COMPATIBILITY.md",
@@ -49,8 +49,8 @@
                   },
                   {
                       "path":  "docs/DEPLOYMENT.md",
-                      "bytes":  4408,
-                      "sha256":  "a6dc84b64a3c0b00d1902ab309dfd2a38c5294afe7f171b6c1c09fdc30574200"
+                      "bytes":  4641,
+                      "sha256":  "0b5a81918b91c44f97624584818f8e7ac41999d9e77ad140a3ac36bfb382531f"
                   },
                   {
                       "path":  "docs/EXPORT-VALIDATION.md",
@@ -84,13 +84,13 @@
                   },
                   {
                       "path":  "engine/assets/dream-skin.css",
-                      "bytes":  98508,
-                      "sha256":  "4078c6f30d65931dd32c9bb0daf98ab04177008318d90a413355d8bf65b22741"
+                      "bytes":  101525,
+                      "sha256":  "46a1858c081f66d9b79985ff391bf3180812b92da21a9c4bdfaa2f4817ac46ec"
                   },
                   {
                       "path":  "engine/assets/renderer-inject.js",
-                      "bytes":  78992,
-                      "sha256":  "63c0312b6f2ef3a5fb17f1551f79a76e7a4fbcb301dc3da6fd4dabc0b3f02461"
+                      "bytes":  79221,
+                      "sha256":  "a09265941a34f6281aad1aa433197d3c3ff6634fec453d6a22d80caf93b127bf"
                   },
                   {
                       "path":  "engine/assets/safe-css-policy.json",
@@ -104,8 +104,8 @@
                   },
                   {
                       "path":  "engine/assets/selectors.json",
-                      "bytes":  12232,
-                      "sha256":  "939217a45f6502b9939a23f8eb6d1e766d306a94f462adfe38d9d50d0c191873"
+                      "bytes":  12296,
+                      "sha256":  "30601cc5a1300f0598d858db34395a4e81d4cd3cd6b5a99495de2b8bb20770ae"
                   },
                   {
                       "path":  "engine/assets/theme-package-validator.mjs",
@@ -134,8 +134,8 @@
                   },
                   {
                       "path":  "engine/scripts/injector.mjs",
-                      "bytes":  106630,
-                      "sha256":  "f9c2fbbe0e1e38b120cb22d998e1212981dd664e22ca13ed57f599a5ceff1cd7"
+                      "bytes":  108150,
+                      "sha256":  "833cb23e76bc78ba6ebdc594340927050930278a41dfc722cb43b4613d05660c"
                   },
                   {
                       "path":  "engine/scripts/theme-windows.ps1",
@@ -254,8 +254,8 @@
                   },
                   {
                       "path":  "scripts/Test-Package.ps1",
-                      "bytes":  3297,
-                      "sha256":  "246044ff77440d5412b05fe32090e7511c82f007dbed799d68932d3ba86f26ba"
+                      "bytes":  3739,
+                      "sha256":  "2c70671ac3b1ed4a086c211ed76f6fddcb31ee894dfcf74eea2df988ab1abe6a"
                   },
                   {
                       "path":  "scripts/Theme-Library.ps1",
@@ -279,8 +279,8 @@
                   },
                   {
                       "path":  "scripts/Wait-DragonSkinReady.mjs",
-                      "bytes":  7571,
-                      "sha256":  "d9e68c4f50647fdc58b7935f508c0b4288a647b210c3b0c559d0c8c9590b19f2"
+                      "bytes":  9297,
+                      "sha256":  "b4e6f89d680a6a9b3a7333bebfb7f0e3d779c6fa5f21ffaa0a4a9905ab452500"
                   },
                   {
                       "path":  "scripts/Wait-DragonSkinReady.ps1",
@@ -318,6 +318,11 @@
                       "sha256":  "5dba6fc0cec1808f0fefaee9ae2dcd90d2ba7db2de2e11b642dda953f1919dd9"
                   },
                   {
+                      "path":  "tests/RendererAnalysisTests.mjs",
+                      "bytes":  1535,
+                      "sha256":  "f90ad45c9efb414c2711236069f227c50d1d5d5957d45dd65aa41672050a6c8e"
+                  },
+                  {
                       "path":  "tests/RepairModeTests.ps1",
                       "bytes":  5149,
                       "sha256":  "b1cad3aa5849b8258a04ec6f7bbe88ae6b0804a8722b0765b5503f4cd56a3bd5"
@@ -333,6 +338,11 @@
                       "sha256":  "e78b75bf28432a4a99228de0daf61032c9c83492d5830a162a34302f3aa845ec"
                   },
                   {
+                      "path":  "tests/SessionMutationTests.mjs",
+                      "bytes":  4228,
+                      "sha256":  "87440fa7b2cf5eefc28bb2ae6eff768d5bb0cffde7af5eb45df3466cec1b46d0"
+                  },
+                  {
                       "path":  "tests/StaleWatcherTests.ps1",
                       "bytes":  1763,
                       "sha256":  "06ac23cdfdcfced8634dfacc5bf2cfda78dc46dd8e0e7691695e65868199ef01"
@@ -341,6 +351,11 @@
                       "path":  "tests/StartupModeTests.ps1",
                       "bytes":  2115,
                       "sha256":  "2529f84db20a3d5e689746dbd3bb13eabb50b4197fae2deae124c32d11823eaf"
+                  },
+                  {
+                      "path":  "tests/StartupReadinessTests.mjs",
+                      "bytes":  4223,
+                      "sha256":  "2b6d9b1e35f853d9eebbdda1e4aac5b104c56d68b9d6fc8617eb0d2e31e0bced"
                   },
                   {
                       "path":  "tests/Test-StartupIdentity.ps1",

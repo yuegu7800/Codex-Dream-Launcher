@@ -1280,7 +1280,30 @@ export async function setStreamCspBypass(session, enabled) {
   return requested;
 }
 
-async function applyToSession(session, loadedPayload) {
+// Page-load callbacks and the watch loop share a CDP session. A complete
+// payload + video transfer must finish before another apply/remove can begin;
+// otherwise beginMedia resets the buffer while the previous transfer appends.
+const sessionMutations = new WeakMap();
+function mutateSession(session, operation) {
+  const previous = sessionMutations.get(session) ?? Promise.resolve();
+  const result = previous.then(() => {
+    if (session.closed) throw new Error("CDP session is closed");
+    return operation();
+  });
+  // Retain ordering after failures without swallowing the caller's rejection.
+  const settled = result.then(() => {}, () => {});
+  sessionMutations.set(session, settled);
+  void settled.then(() => {
+    if (sessionMutations.get(session) === settled) sessionMutations.delete(session);
+  });
+  return result;
+}
+
+export function applyToSession(session, loadedPayload) {
+  return mutateSession(session, () => applyToSessionNow(session, loadedPayload));
+}
+
+async function applyToSessionNow(session, loadedPayload) {
   const streamEnabled = Boolean(loadedPayload.mediaStreamUrl);
   await setStreamCspBypass(session, streamEnabled);
   try {
@@ -1528,7 +1551,11 @@ async function presentOperationUi(session, token, state, message, timeoutMs = 10
   return bestEffortOperationUi(session, "show", token, state, message, timeoutMs);
 }
 
-async function removeFromSession(session) {
+export function removeFromSession(session) {
+  return mutateSession(session, () => removeFromSessionNow(session));
+}
+
+async function removeFromSessionNow(session) {
   try {
     return await session.evaluate(`(() => {
       window.__CODEX_DREAM_SKIN_DISABLED__ = true;
@@ -2025,6 +2052,7 @@ async function runWatch(options) {
     session.on("Page.loadEventFired", () => {
       if (!fallbackTargets.get(id) && loadedPayload?.mediaType !== "video") return;
       setTimeout(() => {
+        if (stopping || session.closed) return;
         const operation = paused ? removeFromSession(session) : applyToSession(session, loadedPayload);
         operation.catch((error) => {
           if (Date.now() - lastReinjectErrorLogAt >= 30000) {
@@ -2221,7 +2249,12 @@ async function runWatch(options) {
             if (probe?.excludedPetSurface && !await cleanupExcludedSurface(session)) {
               throw new Error("Excluded Pet surface cleanup did not verify");
             }
-            rejectTarget(target, 5000);
+            if (probe?.excludedPetSurface || !probe) rejectTarget(target, 5000);
+            else {
+              // A verified app page can take several probe windows to mount
+              // its shell. Retry promptly without treating it as an injection error.
+              targetFailures.set(target.id, { failures: 0, lastLogAt: 0, until: Date.now() + 1200 });
+            }
             session.close();
             continue;
           }

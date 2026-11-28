@@ -13,10 +13,8 @@ assert(Number.isInteger(notBeforeMs) && notBeforeMs >= 0 && notBeforeMs <= 30000
 assert(Number.isInteger(timeoutMs) && timeoutMs >= 1000 && timeoutMs <= 70000);
 assert(Number.isInteger(port) && port >= 1024 && port <= 65535);
 assert(/^[A-Za-z0-9_-]+$/.test(browserId));
-const {loadPayload, verifySession} = await import(pathToFileURL(options['--injector']).href);
-const payload = await loadPayload(options['--theme-dir']);
-assert.equal(payload.mediaType, 'video', 'An animated video theme is required');
 const started = Date.now();
+const deadline = started + timeoutMs;
 const milestones = {};
 const sessions = new Map();
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -69,7 +67,13 @@ class Session {
         reject(new Error(`${method} timed out`));
       }, 2000);
       this.pending.set(id, {resolve, reject, timer});
-      this.socket.send(JSON.stringify({id, method, params}));
+      try {
+        this.socket.send(JSON.stringify({id, method, params}));
+      } catch (error) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        reject(error);
+      }
     });
   }
   async evaluate(expression) {
@@ -90,31 +94,72 @@ class Session {
 }
 
 async function json(endpoint) {
-  const response = await fetch(`http://127.0.0.1:${port}/json/${endpoint}`, {
-    signal: AbortSignal.timeout(1500), redirect:'error'
-  });
-  assert(response.ok);
-  return response.json();
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/json/${endpoint}`, {
+      signal: AbortSignal.timeout(Math.max(1, Math.min(1500, deadline - Date.now()))),
+      redirect:'manual'
+    });
+    if ([408, 502, 503, 504].includes(response.status)) {
+      throw new EndpointUnavailable(`HTTP ${response.status}`);
+    }
+    assert(response.ok, `Unexpected CDP HTTP status: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === 'TimeoutError' || error.name === 'AbortError' ||
+        ['ECONNREFUSED', 'ECONNRESET', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code)) {
+      throw new EndpointUnavailable(error.message);
+    }
+    throw error;
+  }
 }
+
+class EndpointUnavailable extends Error {}
 
 let anchor;
 let lastCheck = null;
+let lastEndpointError = null;
+let endpointRetries = 0;
 let passed = false;
 try {
-  const version = await json('version');
-  anchor = await new Session(validatedSocket(version.webSocketDebuggerUrl,
-    `/devtools/browser/${browserId}`)).open();
-  while (Date.now() - started < timeoutMs) {
+  const {loadPayload, verifySession} = await import(pathToFileURL(options['--injector']).href);
+  const payload = await loadPayload(options['--theme-dir']);
+  assert.equal(payload.mediaType, 'video', 'An animated video theme is required');
+  while (Date.now() < deadline) {
+    let targets;
+    try {
+      if (!anchor) {
+        const version = await json('version');
+        anchor = new Session(validatedSocket(version.webSocketDebuggerUrl,
+          `/devtools/browser/${browserId}`));
+        await anchor.open();
+      }
+      if (anchor.closed) throw new Error('The verified Codex browser closed during startup');
+      targets = await json('list');
+    } catch (error) {
+      if (!(error instanceof EndpointUnavailable)) throw error;
+      endpointRetries++;
+      lastEndpointError = error.message;
+      await pause(250);
+      continue;
+    }
     if (anchor.closed) throw new Error('The verified Codex browser closed during startup');
-    const targets = await json('list');
+    assert(Array.isArray(targets), 'Invalid CDP target list');
+    const activeIds = new Set(targets.map(target => target.id));
+    for (const [id, session] of sessions) {
+      if (!activeIds.has(id)) {
+        session.close();
+        sessions.delete(id);
+      }
+    }
     for (const target of targets) {
       if (target.type !== 'page' || target.url !== 'app://-/index.html' ||
           !/^[A-Za-z0-9_-]+$/.test(target.id)) continue;
       let session = sessions.get(target.id);
       try {
         if (!session || session.closed) {
-          session = await new Session(validatedSocket(target.webSocketDebuggerUrl,
-            `/devtools/page/${target.id}`)).open();
+          session = new Session(validatedSocket(target.webSocketDebuggerUrl,
+            `/devtools/page/${target.id}`));
+          await session.open();
           sessions.set(target.id, session);
           milestones.rendererConnectedMs ??= Date.now() - started;
         }
@@ -123,7 +168,8 @@ try {
         if (check.mediaReady) milestones.mediaAttachedMs ??= Date.now() - started;
         if (check.pass) milestones.structureReadyMs ??= Date.now() - started;
         lastCheck = {pass:check.pass, readiness:check.readiness, themeId:check.themeId,
-          mediaType:check.mediaType, transport:check.transport, viewport:check.viewport};
+          mediaType:check.mediaType, transport:check.transport, viewport:check.viewport,
+          missingRequiredParts:check.scope?.missingL1 ?? []};
         if (!check.pass || check.transport === 'poster') continue;
         const video = await session.evaluate(`(async () => {
           const video = document.getElementById('codex-dream-skin-media');
@@ -142,7 +188,7 @@ try {
         if (Date.now() - started < notBeforeMs) continue;
         milestones.videoPlayingMs = Date.now() - started;
         if (anchor.closed) throw new Error('Verified browser closed before handoff');
-        const report = {...lastCheck, browserId, targetId:target.id, mediaBytes:payload.mediaSize,
+        const report = {...lastCheck, browserId, targetId:target.id, mediaBytes:payload.mediaSize, endpointRetries,
           milestones, verificationMs:Date.now()-started,
           verifiedAt:new Date().toISOString()};
         await fs.writeFile(options['--report'], JSON.stringify(report, null, 2));
@@ -160,10 +206,14 @@ try {
     await pause(100);
   }
   if (!passed) {
-    await fs.writeFile(options['--report'], JSON.stringify({pass:false, lastCheck, milestones,
-      verificationMs:Date.now()-started, verifiedAt:new Date().toISOString()}, null, 2));
-    throw new Error(`Animated wallpaper not ready: ${JSON.stringify(lastCheck)}`);
+    const detail = lastCheck ?? lastEndpointError ?? 'no eligible renderer';
+    throw new Error(`Animated wallpaper not ready: ${JSON.stringify(detail)}`);
   }
+} catch (error) {
+  await fs.writeFile(options['--report'], JSON.stringify({pass:false, browserId, error:error.message,
+    lastCheck, endpointRetries, lastEndpointError, milestones,
+    verificationMs:Date.now()-started, verifiedAt:new Date().toISOString()}, null, 2));
+  throw error;
 } finally {
   for (const session of sessions.values()) session.close();
   anchor?.close();

@@ -48,6 +48,12 @@ $env:DREAMSKIN_COMPAT_PROFILE = '0'
 if ($LASTEXITCODE -ne 0) { throw 'Video wallpaper payload check failed.' }
 & $runtime.Path (Join-Path $root 'tests\SecurityTests.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Security regression checks failed.' }
+& $runtime.Path (Join-Path $root 'tests\SessionMutationTests.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Concurrent wallpaper mutation checks failed.' }
+& $runtime.Path (Join-Path $root 'tests\RendererAnalysisTests.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Renderer image analysis checks failed.' }
+& $runtime.Path (Join-Path $root 'tests\StartupReadinessTests.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Startup readiness regression checks failed.' }
 $summary = [ordered]@{ ok=$true; packageFiles=$manifest.files.Count; powerShellFiles=$parseCount;
     geometryCases=$selfTest.geometryCases; placementCases=$selfTest.fixedPlacementCases; node=$runtime.Version;
     scope='Isolated package, compiler, listener identity, shortcut/appearance restore and video payload. No live Codex was restarted.' }

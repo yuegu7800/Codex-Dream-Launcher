@@ -34,6 +34,8 @@
 
 查看 `logs/skin-handoff.log`、`logs/skin-watcher-error.log`、`qa/last-skin-ready.json` 与 `logs/launcher.log`。壁纸就绪需要真实渲染进程、正确的浏览器身份以及连续增长的解码帧数；网络登录、首次启动、CPU/GPU 或 Codex 更新都可能拉长冷启动。接续动画是等待期间的动态处理，不是启动已完成的证明。
 
+冷启动时，本机连接的短暂超时会在原有等待时限内重试。就绪检查失败时会在 `qa/last-skin-ready.json` 写入本次会话、失败原因和重试次数，方便区分连接超时与壁纸加载问题。
+
 Esc / 跳过按钮可跳过动画。连续失败时用安装目录 `Uninstall.cmd` 恢复，从官方 Codex 排查。不要使用开放到 `0.0.0.0` 的调试端口，不要关闭身份/签名检查。
 
 ## 恢复
