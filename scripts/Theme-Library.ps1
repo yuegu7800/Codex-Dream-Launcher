@@ -78,11 +78,14 @@ function Import-DragonVideo([string]$Root,[string]$Path) {
 function Set-DragonTheme([string]$Root,[string]$VideoId,[string]$PresetId,[int]$Reveal=90) {
     if ($Reveal -lt 0 -or $Reveal -gt 100) { throw '透明度超出范围。' }
     $preset = @(Get-DragonPresets | Where-Object {$_.Id -ceq $PresetId})
-    $video = @(Get-DragonVideos $Root | Where-Object {$_.Id -ceq $VideoId})
-    if ($preset.Count -ne 1 -or $video.Count -ne 1) { throw '请选择有效的视频和预设。' }
-    $node = Test-DragonVideo $Root $video[0].Path
+    if ($preset.Count -ne 1 -or ($VideoId -cne 'bundled' -and $VideoId -notmatch '\A[a-f0-9]{64}\z')) {
+        throw '请选择有效的视频和预设。'
+    }
     $store = Initialize-DragonLibrary $Root
     $themeDir = Assert-DragonOrdinaryPath (Join-Path $Root 'themes\dragon')
+    $videoPath = if ($VideoId -ceq 'bundled') { Join-Path $themeDir 'wallpaper.mp4' } else { Join-Path $store ($VideoId+'.mp4') }
+    if (!(Test-Path -LiteralPath $videoPath -PathType Leaf)) { throw '请选择有效的视频和预设。' }
+    $node = Test-DragonVideo $Root $videoPath
     $configPath = Join-Path $themeDir 'theme.json'
     $baseline = Get-Content -LiteralPath (Join-Path $store 'baseline.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     $config = $baseline
@@ -94,7 +97,7 @@ function Set-DragonTheme([string]$Root,[string]$VideoId,[string]$PresetId,[int]$
     $config.image = if ($VideoId -eq 'bundled') {'wallpaper.mp4'} else {'library-'+$VideoId+'.mp4'}
     $destination = Assert-DragonOrdinaryPath (Join-Path $themeDir $config.image)
     if ($VideoId -ne 'bundled') {
-        if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $video[0].Path -Destination $destination }
+        if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $videoPath -Destination $destination }
         if ((Get-FileHash -LiteralPath $destination).Hash -ine $VideoId) { throw '已保存视频的哈希不匹配。' }
     }
     $stage = Join-Path $store ('validate-'+[guid]::NewGuid().ToString('N'))
@@ -110,7 +113,12 @@ function Set-DragonTheme([string]$Root,[string]$VideoId,[string]$PresetId,[int]$
         # Existing per-theme preferences take precedence over media.opacity.
         $prefPath = Assert-DragonOrdinaryPath (Join-Path $Root 'skin\theme-preferences.json')
         $prefs = if (Test-Path -LiteralPath $prefPath) {Get-Content -LiteralPath $prefPath -Encoding UTF8 -Raw | ConvertFrom-Json} else {[pscustomobject]@{schemaVersion=1;themes=[pscustomobject]@{}}}
-        $prefs.themes | Add-Member -NotePropertyName $config.id -NotePropertyValue @{transparency=$Reveal} -Force
+        $entry = $prefs.themes.($config.id)
+        if ($entry -isnot [pscustomobject]) {
+            $entry = [pscustomobject]@{}
+            $prefs.themes | Add-Member -NotePropertyName $config.id -NotePropertyValue $entry -Force
+        }
+        $entry | Add-Member -NotePropertyName transparency -NotePropertyValue $Reveal -Force
         Write-DragonThemeJson $prefPath $prefs
         Write-DragonThemeJson $configPath $config
         Write-DragonJson (Join-Path $store 'selection.json') @{videoId=$VideoId;presetId=$PresetId;reveal=$Reveal}

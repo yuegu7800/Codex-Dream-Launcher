@@ -259,8 +259,8 @@
                   },
                   {
                       "path":  "scripts/Theme-Library.ps1",
-                      "bytes":  7255,
-                      "sha256":  "6d7aa48266ece513a4a91319ab8649e06340fcc3131447a7dbac8ede1146a08c"
+                      "bytes":  7694,
+                      "sha256":  "696a7ec299e4f0acf91020dc7fc303bc3ec52394f70e1847bec1d5f5031225d9"
                   },
                   {
                       "path":  "scripts/Theme-Manager.ps1",
@@ -364,8 +364,8 @@
                   },
                   {
                       "path":  "tests/ThemeLibraryTests.ps1",
-                      "bytes":  2585,
-                      "sha256":  "38e8645614108d773098637eb48a26fb242bae8ba0fa5833f24fa3b25605449d"
+                      "bytes":  3163,
+                      "sha256":  "2437d3242809a1499ae267f814e05c7b7234165cda7217e224fc24ca516cfb48"
                   },
                   {
                       "path":  "Theme-Manager.cmd",
